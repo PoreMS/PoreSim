@@ -206,6 +206,90 @@ def test_topology_keeps_repeated_sections(tmp_path):
     assert "1 2 3 5 4" in itp
 
 
+def test_topology_master_gets_atomtypes_and_includes(tmp_path, capsys):
+    """Atomtypes of itp-type topologies end up in the master, and the created
+    itp files are included before [ system ]."""
+    master = _write(
+        tmp_path / "master.top",
+        "[ defaults ]\n1 2 yes 0.5 0.8333\n\n"
+        "[ atomtypes ]\n; name at.num mass charge ptype sigma epsilon\n"
+        "SI 14 28.086 0.0 A 0.25 0.0004184\n\n"
+        '#include "grid.itp"\n#include "TMS.itp"\n\n'
+        "[ system ]\nPore\n\n[ molecules ]\nSI 10\n",
+    )
+    mol_a = _write(
+        tmp_path / "mola.top",
+        "[ defaults ]\n1 2 yes 0.5 0.8333\n\n"
+        "[ atomtypes ]\n; comment\n"
+        "c3 6 12.01 0.0 A 0.339967 0.45773\n"
+        "os 8 16.00 0.0 A 0.300001 0.71128\n\n"
+        "[ moleculetype ]\nMOLA 3\n\n"
+        "[ system ]\nMOLA\n\n[ molecules ]\nMOLA 1\n",
+    )
+    mol_b = _write(
+        tmp_path / "molb.top",
+        "[ atomtypes ]\n"
+        "os 8 16.0000 0.0 A 0.300001 0.7112800\n"  # same as in mola
+        "SI 14 28.086 0.0 A 0.30 0.0004184\n"  # differs from the master
+        "hc 1 1.008 0.0 A 0.264953 0.0656888\n\n"
+        "[ moleculetype ]\nMOLB 3\n",
+    )
+    tms = _write(tmp_path / "tms.top", "[ moleculetype ]\nTMS 3\n")
+    topol = {"master": [master], "top": [], "itp": [mol_a, mol_b, tms]}
+    Topology(str(tmp_path) + "/", topol).generate_files()
+
+    for name in ["topol.top", "topolBackup.top"]:
+        text = (tmp_path / "_top" / name).read_text()
+        lines = text.splitlines()
+
+        # Every atomtype once, inside the atomtypes section, before includes
+        start = lines.index("[ atomtypes ]") + 1
+        atomtypes = lines[start : lines.index("", start)]
+        names = [line.split()[0] for line in atomtypes if not line.startswith(";")]
+        assert names == ["SI", "c3", "os", "hc"]
+        assert "0.25" in atomtypes[1]
+
+        # New includes after the existing ones, TMS.itp not included twice
+        includes = [line for line in lines if line.startswith("#include")]
+        assert includes == [
+            '#include "grid.itp"',
+            '#include "TMS.itp"',
+            '#include "mola.itp"',
+            '#include "molb.itp"',
+        ]
+        assert lines.index('#include "molb.itp"') < lines.index("[ system ]")
+        assert text.endswith("[ molecules ]\nSI 10\n")
+
+    assert "Atomtype SI is defined differently" in capsys.readouterr().out
+
+
+def test_topology_master_without_atomtypes_and_includes(tmp_path):
+    """A master without atomtypes or includes gets both sections created."""
+    master = _write(
+        tmp_path / "master.top",
+        "[ defaults ]\n1 2 yes 0.5 0.8333\n\n[ system ]\nBox\n\n[ molecules ]\n",
+    )
+    mol = _write(
+        tmp_path / "mol.top",
+        "[ atomtypes ]\nca 6 12.01 0.0 A 0.339967 0.359824\n\n"
+        "[ moleculetype ]\nBEN 3\n",
+    )
+    Topology(str(tmp_path) + "/", {"master": [master], "itp": [mol]}).generate_files()
+    assert (tmp_path / "_top" / "topol.top").read_text() == (
+        "[ defaults ]\n1 2 yes 0.5 0.8333\n\n"
+        "[ atomtypes ]\nca 6 12.01 0.0 A 0.339967 0.359824\n\n"
+        '#include "mol.itp"\n\n'
+        "[ system ]\nBox\n\n[ molecules ]\n"
+    )
+
+
+def test_topology_without_master(tmp_path):
+    """Without a master topology only the itp file is written."""
+    mol = _write(tmp_path / "mol.top", "[ moleculetype ]\nMOL 3\n")
+    Topology(str(tmp_path) + "/", {"master": [], "itp": [mol]}).generate_files()
+    assert sorted(p.name for p in (tmp_path / "_top").iterdir()) == ["mol.itp"]
+
+
 def test_benchmark_without_npt(tmp_path):
     """Without an npt step the benchmark only adjusts min and nvt."""
     shell = "data/forhlr.sh"
