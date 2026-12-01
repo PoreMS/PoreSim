@@ -179,7 +179,8 @@ class Box:
         * **top** - Topology file will be copied
         * **itp** - Topology file will be filtered for an itp file. If a master
           topology is given, the atomtypes of the file are added to it and
-          the itp file is included there
+          the itp file is included there. Atomtypes whose name is already
+          taken by a different definition get a number appended
 
         Parameters
         ----------

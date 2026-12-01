@@ -232,7 +232,11 @@ def test_topology_master_gets_atomtypes_and_includes(tmp_path, capsys):
         "os 8 16.0000 0.0 A 0.300001 0.7112800\n"  # same as in mola
         "SI 14 28.086 0.0 A 0.30 0.0004184\n"  # differs from the master
         "hc 1 1.008 0.0 A 0.264953 0.0656888\n\n"
-        "[ moleculetype ]\nMOLB 3\n",
+        "[ moleculetype ]\nMOLB 3\n\n"
+        "[ atoms ]\n"
+        "  1  SI  1  MOLB  SI1  1  1.28  28.086  ; silicon\n"
+        "  2  os  1  MOLB  O1   2 -0.64  16.000\n\n"
+        "[ bondtypes ]\nSI os 1 0.165 300000\n",
     )
     tms = _write(tmp_path / "tms.top", "[ moleculetype ]\nTMS 3\n")
     topol = {"master": [master], "top": [], "itp": [mol_a, mol_b, tms]}
@@ -242,12 +246,14 @@ def test_topology_master_gets_atomtypes_and_includes(tmp_path, capsys):
         text = (tmp_path / "_top" / name).read_text()
         lines = text.splitlines()
 
-        # Every atomtype once, inside the atomtypes section, before includes
+        # Every atomtype once, inside the atomtypes section, before includes;
+        # the differing SI of molb is added as SI1
         start = lines.index("[ atomtypes ]") + 1
         atomtypes = lines[start : lines.index("", start)]
         names = [line.split()[0] for line in atomtypes if not line.startswith(";")]
-        assert names == ["SI", "c3", "os", "hc"]
+        assert names == ["SI", "c3", "os", "SI1", "hc"]
         assert "0.25" in atomtypes[1]
+        assert atomtypes[4] == "SI1 14 28.086 0.0 A 0.30 0.0004184"
 
         # New includes after the existing ones, TMS.itp not included twice
         includes = [line for line in lines if line.startswith("#include")]
@@ -260,7 +266,54 @@ def test_topology_master_gets_atomtypes_and_includes(tmp_path, capsys):
         assert lines.index('#include "molb.itp"') < lines.index("[ system ]")
         assert text.endswith("[ molecules ]\nSI 10\n")
 
-    assert "Atomtype SI is defined differently" in capsys.readouterr().out
+    # The itp of molb refers to SI1, the one of mola is unchanged
+    itp_b = (tmp_path / "_top" / "molb.itp").read_text()
+    assert "  1  SI1  1  MOLB  SI1  1  1.28  28.086  ; silicon\n" in itp_b
+    assert "  2  os  1  MOLB  O1   2 -0.64  16.000\n" in itp_b
+    assert "SI1 os 1 0.165 300000\n" in itp_b
+    assert "[ atomtypes ]" not in itp_b
+
+    out = capsys.readouterr().out
+    assert "Atomtype SI is already defined differently, renamed to SI1" in out
+    assert "Atomtype os" not in out
+
+
+def test_topology_renames_with_next_free_number(tmp_path):
+    """A third definition of a name gets the next number, a repeated one
+    reuses the number of its first occurrence, also in typeB."""
+    master = _write(
+        tmp_path / "master.top",
+        "[ atomtypes ]\nos 8 16.0 0.0 A 0.30 0.71\n\n[ system ]\nBox\n",
+    )
+    mol_a = _write(
+        tmp_path / "a.top",
+        "[ atomtypes ]\nos 8 16.0 0.0 A 0.31 0.71\n\n"
+        "[ atoms ]\n1 os 1 A O1 1 -0.5 16.0 os -0.4 16.0\n",
+    )
+    mol_b = _write(
+        tmp_path / "b.top",
+        "[ atomtypes ]\nos 8 16.0 0.0 A 0.32 0.71\n\n"
+        "[ atoms ]\n1 os 1 B O1 1 -0.5 16.0\n",
+    )
+    mol_c = _write(
+        tmp_path / "c.top",
+        "[ atomtypes ]\nos 8 16.000 0.0 A 0.310 0.710\n\n"
+        "[ atoms ]\n1 os 1 C O1 1 -0.5 16.0\n",
+    )
+    topol = {"master": [master], "itp": [mol_a, mol_b, mol_c]}
+    Topology(str(tmp_path) + "/", topol).generate_files()
+
+    top = (tmp_path / "_top" / "topol.top").read_text()
+    assert top.startswith(
+        "[ atomtypes ]\n"
+        "os 8 16.0 0.0 A 0.30 0.71\n"
+        "os1 8 16.0 0.0 A 0.31 0.71\n"
+        "os2 8 16.0 0.0 A 0.32 0.71\n\n"
+    )
+    itp = {n: (tmp_path / "_top" / f"{n}.itp").read_text() for n in "abc"}
+    assert "1 os1 1 A O1 1 -0.5 16.0 os1 -0.4 16.0\n" in itp["a"]
+    assert "1 os2 1 B O1 1 -0.5 16.0\n" in itp["b"]
+    assert "1 os1 1 C O1 1 -0.5 16.0\n" in itp["c"]
 
 
 def test_topology_master_without_atomtypes_and_includes(tmp_path):
