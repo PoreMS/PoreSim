@@ -44,6 +44,16 @@ Planned as 1.0.0.
 
 ### Changed
 
+- `Topology.generate_files()` now completes the master topology: the atomtypes
+  of every topology added as `itp` are appended to its `[ atomtypes ]` section,
+  and each generated itp file is included before `[ system ]`, unless the
+  master already includes a file of that name (compared ignoring case).
+  `topolBackup.top` gets the same content. Before, both had to be edited by
+  hand in the master topology. An atomtype that is already defined with the
+  same parameters is reused; one whose name is taken by a different definition
+  gets a number appended (`os` becomes `os1`, then `os2`), in the master
+  topology as well as in the `[ atoms ]` and parameter sections (`[ bondtypes ]`
+  etc.) of its itp file.
 - `construct.py`: extracted `_write_positions(path, positions)`, which writes
   an (N, 3) NumPy position array to a GROMACS position file and replaces the
   repeated inline loops of all molecule insertion paths.
