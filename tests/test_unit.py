@@ -336,6 +336,68 @@ def test_topology_master_without_atomtypes_and_includes(tmp_path):
     )
 
 
+def test_topology_same_atomtype():
+    """Atomtypes are equal by value, a different field count or a differing
+    non-numeric field makes them different."""
+    a = ["os", "8", "16.00", "0.0", "A", "0.300001", "0.71128"]
+    assert Topology._same(a, ["os1", "8", "16.0", "0", "A", "0.300001", "0.7112800"])
+    assert not Topology._same(a, a[:-1])
+    assert not Topology._same(a, [*a[:4], "D", *a[5:]])
+
+
+def test_topology_master_with_include_but_without_defaults(tmp_path):
+    """Without defaults and atomtypes the new atomtypes section is created
+    after the first include, an itp included already is not added again."""
+    master = _write(
+        tmp_path / "master.top",
+        '#include "ff.itp"\n#include "mol.itp"\n\n[ system ]\nBox\n',
+    )
+    mol = _write(
+        tmp_path / "mol.top",
+        "[ atomtypes ]\nca 6 12.01 0.0 A 0.339967 0.359824\n\n"
+        "[ moleculetype ]\nBEN 3\n",
+    )
+    Topology(str(tmp_path) + "/", {"master": [master], "itp": [mol]}).generate_files()
+    assert (tmp_path / "_top" / "topol.top").read_text() == (
+        '#include "ff.itp"\n\n'
+        "[ atomtypes ]\nca 6 12.01 0.0 A 0.339967 0.359824\n"
+        '#include "mol.itp"\n\n'
+        "[ system ]\nBox\n"
+    )
+
+
+def test_topology_master_atomtypes_without_blank_line(tmp_path):
+    """New atomtypes are inserted before a directive that directly follows
+    the atomtypes section."""
+    master = _write(
+        tmp_path / "master.top",
+        "[ atomtypes ]\nos 8 16.0 0.0 A 0.30 0.71\n"
+        '#include "ff.itp"\n[ system ]\nBox\n',
+    )
+    mol = _write(tmp_path / "mol.top", "[ atomtypes ]\nhc 1 1.008 0.0 A 0.26 0.07\n")
+    Topology(str(tmp_path) + "/", {"master": [master], "itp": [mol]}).generate_files()
+    assert (tmp_path / "_top" / "topol.top").read_text() == (
+        "[ atomtypes ]\nos 8 16.0 0.0 A 0.30 0.71\nhc 1 1.008 0.0 A 0.26 0.07\n"
+        '#include "ff.itp"\n#include "mol.itp"\n[ system ]\nBox\n'
+    )
+
+
+def test_topology_master_without_directives(tmp_path):
+    """Without defaults or includes the atomtypes go to the top; without new
+    atomtypes only the include is added."""
+    for sub, types in [
+        ("a", "[ atomtypes ]\nca 6 12.01 0.0 A 0.34 0.36\n\n"),
+        ("b", ""),
+    ]:
+        path = tmp_path / sub
+        path.mkdir()
+        master = _write(path / "master.top", "[ system ]\nBox\n")
+        mol = _write(path / "mol.top", types + "[ moleculetype ]\nBEN 3\n")
+        Topology(str(path) + "/", {"master": [master], "itp": [mol]}).generate_files()
+        top = (path / "_top" / "topol.top").read_text()
+        assert top == types + '#include "mol.itp"\n\n[ system ]\nBox\n'
+
+
 def test_topology_without_master(tmp_path):
     """Without a master topology only the itp file is written."""
     mol = _write(tmp_path / "mol.top", "[ moleculetype ]\nMOL 3\n")
