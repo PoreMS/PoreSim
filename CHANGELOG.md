@@ -13,9 +13,11 @@ and this project adheres to
 ### Added
 
 - VACF sampling in the generated PoreAna analysis scripts
-  (`auto_dens.py`, `auto_dens_box.py`), with the correlation length, the new
-  time origin, the sample step and the frame length as editable inputs at the
-  top of the script.
+  (`auto_dens.py`, `auto_dens_box.py`), with one output file per molecule
+  (`diff_vacf_<mol>.obj`, `diff_vacf_rad_<mol>.obj`). The correlation length,
+  the time between new time origins, the MD time step (`dt`) and the MD steps
+  between two written frames (`nstvout`) are editable inputs at the top of
+  the script; the last two must match the mdp of the analysed run.
   The generated `ana.sh` extracts each molecule as a `.trr` with velocities
   next to the `.xtc`.
 - `__version__` in the `poresim` package, read by the build and the docs.

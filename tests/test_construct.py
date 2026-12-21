@@ -395,6 +395,8 @@ def test_simulate_box_without_fill_is_analysed_after_the_run(tmp_path):
     # Positions for density and diffusion, velocities for the VACF
     assert "-o traj_${mols[$key]}.xtc" in ana_sh
     assert "-o traj_${mols[$key]}.trr" in ana_sh
+    # One VACF output per molecule
+    assert '"diff_vacf_"+ana_name+".obj"' in _read(link + "ana/ana.py")
 
 
 def test_simulate_box_fill_without_areas(tmp_path):
@@ -428,3 +430,7 @@ def test_simulate_pore_without_fill_extracts_nothing(tmp_path):
     sim.generate()
     assert os.path.isfile(link + "ana/ana.py")
     assert not os.path.isfile(link + "ana/ana.sh")
+    ana = _read(link + "ana/ana.py")
+    # One VACF output per molecule, axial and radial
+    assert '"diff_vacf_"+ana_name+".obj"' in ana
+    assert '"diff_vacf_rad_"+ana_name+".obj"' in ana
