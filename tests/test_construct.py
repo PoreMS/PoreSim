@@ -390,7 +390,11 @@ def test_simulate_box_fill_in_areas_renders_the_area_analysis(tmp_path):
 def test_simulate_box_without_fill_is_analysed_after_the_run(tmp_path):
     link = _box_simulation(tmp_path, inp=20, section="box", box=[3, 3, 6])
     assert os.path.isfile(link + "ana/ana.py")
-    assert "-f ../run/run.trr" in _read(link + "ana/ana.sh")
+    ana_sh = _read(link + "ana/ana.sh")
+    assert "-f ../run/run.trr" in ana_sh
+    # Positions for density and diffusion, velocities for the VACF
+    assert "-o traj_${mols[$key]}.xtc" in ana_sh
+    assert "-o traj_${mols[$key]}.trr" in ana_sh
 
 
 def test_simulate_box_fill_without_areas(tmp_path):

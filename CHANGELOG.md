@@ -16,6 +16,8 @@ and this project adheres to
   (`auto_dens.py`, `auto_dens_box.py`), with the correlation length, the new
   time origin, the sample step and the frame length as editable inputs at the
   top of the script.
+  The generated `ana.sh` extracts each molecule as a `.trr` with velocities
+  next to the `.xtc`.
 - `__version__` in the `poresim` package, read by the build and the docs.
 - `CITATION.cff`, which drives GitHub's "Cite this repository" button.
 - `docs/DESIGN.md`, documenting the amber colour palette of the logo and docs.

@@ -66,15 +66,18 @@ class Analyze:
 
             file_out.write('for key in "${!mols[@]}"; do\n')
 
-            out_string = "gmx_mpi trjconv "
-            out_string += "-f " + folder_step + file_trr + " "
-            out_string += "-s " + folder_step + file_tpr + " "
-            out_string += "-o traj_${mols[$key]}.xtc "
-            out_string += "-pbc mol "
-            out_string += "<<EOF\n"
-            out_string += "$key\n"
-            out_string += "EOF\n\n"
-            file_out.write(out_string)
+            # The xtc holds the positions for density and diffusion, the trr
+            # keeps the velocities that the VACF sampling needs
+            for ext in ["xtc", "trr"]:
+                out_string = "gmx_mpi trjconv "
+                out_string += "-f " + folder_step + file_trr + " "
+                out_string += "-s " + folder_step + file_tpr + " "
+                out_string += "-o traj_${mols[$key]}." + ext + " "
+                out_string += "-pbc mol "
+                out_string += "<<EOF\n"
+                out_string += "$key\n"
+                out_string += "EOF\n\n"
+                file_out.write(out_string)
 
             file_out.write("done\n\n")
 
