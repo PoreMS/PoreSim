@@ -2,16 +2,14 @@ cff-version: 1.2.0
 message: "If you use PoreSim in your research, please cite it as below, with the Zenodo DOI of the version you used."
 title: "PoreSim"
 type: software
-version: 0.3.0
-date-released: 2025-10-20
+version: 1.0.0
+date-released: 2026-12-21
 license: GPL-3.0-or-later
 repository-code: "https://github.com/PoreMS/PoreSim"
 url: "https://porems.github.io/PoreSim/"
-doi: "10.5281/zenodo.17395962"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.17395961"
-    description: "Concept DOI, resolves to the latest version"
+# Concept DOI, resolves to the latest version. The DOI of 1.0.0 is
+# assigned by Zenodo at the release.
+doi: "10.5281/zenodo.4588860"
 abstract: "Pore system simulation generator: creates simulation folders, topologies and GROMACS run scripts for pore systems built with PoreMS."
 keywords:
   - pore

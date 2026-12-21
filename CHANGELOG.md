@@ -8,7 +8,7 @@ and this project adheres to
 
 ## [Unreleased]
 
-Planned as 1.0.0.
+## [1.0.0] - 2026-12-21
 
 ### Added
 
@@ -176,5 +176,6 @@ Planned as 1.0.0.
 
 - Initial version.
 
-[Unreleased]: https://github.com/PoreMS/PoreSim/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/PoreMS/PoreSim/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/PoreMS/PoreSim/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/PoreMS/PoreSim/releases/tag/v0.3.0
