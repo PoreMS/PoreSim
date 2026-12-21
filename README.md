@@ -7,7 +7,7 @@
 [![Docs](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreSim/docs.yml?branch=main&label=docs)](https://porems.github.io/PoreSim/)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreSim/codeql.yml?branch=main&label=CodeQL)](https://github.com/PoreMS/PoreSim/actions/workflows/codeql.yml)
 [![codecov](https://img.shields.io/codecov/c/github/PoreMS/PoreSim?label=coverage)](https://codecov.io/gh/PoreMS/PoreSim)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4588860.svg)](https://doi.org/10.5281/zenodo.4588860)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25490123.svg)](https://doi.org/10.5281/zenodo.25490123)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![License: GPLv3](https://img.shields.io/github/license/PoreMS/PoreSim)](LICENSE)
 
@@ -92,7 +92,7 @@ uv run sphinx-build -b html docs/source docs/build
 ## Citation
 
 If you use PoreSim in your research, please cite the
-[Zenodo DOI](https://doi.org/10.5281/zenodo.4588860) of the version you used. The
+[Zenodo DOI](https://doi.org/10.5281/zenodo.25490123) of the version you used. The
 metadata in [`CITATION.cff`](CITATION.cff) drives GitHub's "Cite this repository"
 button.
 
